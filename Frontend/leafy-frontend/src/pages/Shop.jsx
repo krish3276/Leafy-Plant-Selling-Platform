@@ -1,7 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useParams, useLocation } from 'react-router-dom';
-import { Search, ShoppingCart, Loader2 } from 'lucide-react';
-import { productAPI, cartAPI } from '../utils/api';
+import {
+  Search,
+  ShoppingCart,
+  Loader2,
+  Heart,
+  Sun,
+  Droplets,
+  Sprout,
+  Star,
+  Wrench,
+  ShieldCheck,
+} from 'lucide-react';
+import { productAPI, cartAPI, authAPI } from '../utils/api';
 import '../styles/Shop.css';
 
 const priceFormatter = new Intl.NumberFormat('en-IN', {
@@ -11,6 +22,31 @@ const priceFormatter = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 2,
 });
 
+const formatLabel = (value) => {
+  if (!value || typeof value !== 'string') return '';
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+};
+
+const getProductBadge = (product) => {
+  if (product.stock === 0) {
+    return { label: 'Out of Stock', type: 'out-of-stock' };
+  }
+  if (product.stock > 0 && product.stock < 10) {
+    return { label: `Only ${product.stock} left`, type: 'low-stock' };
+  }
+  const reviewCount = Array.isArray(product.reviews) ? product.reviews.length : 0;
+  if (Number(product.rating) >= 4.5 && reviewCount >= 3) {
+    return { label: 'Bestseller', type: 'bestseller' };
+  }
+  if (product.createdAt) {
+    const ageMs = Date.now() - new Date(product.createdAt).getTime();
+    if (ageMs >= 0 && ageMs < 14 * 24 * 60 * 60 * 1000) {
+      return { label: 'New Arrival', type: 'new-arrival' };
+    }
+  }
+  return null;
+};
+
 function Shop() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -19,6 +55,8 @@ function Shop() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [addingToCart, setAddingToCart] = useState(null);
+  const [wishlistIds, setWishlistIds] = useState(new Set());
+  const [addingToWishlist, setAddingToWishlist] = useState(null);
   const [notification, setNotification] = useState(null);
   const [searchInput, setSearchInput] = useState('');
   const [filters, setFilters] = useState({
@@ -31,6 +69,26 @@ function Shop() {
   useEffect(() => {
     fetchProducts();
   }, [filters]);
+
+  // Load user's existing wishlist if logged in
+  useEffect(() => {
+    const token = localStorage.getItem('authToken');
+    if (!token) return;
+
+    authAPI
+      .getProfile()
+      .then((res) => {
+        if (res.success && Array.isArray(res.user?.wishlist)) {
+          const ids = new Set(
+            res.user.wishlist.map((item) => (typeof item === 'string' ? item : item._id))
+          );
+          setWishlistIds(ids);
+        }
+      })
+      .catch(() => {
+        // Ignore profile fetch errors on public shop page
+      });
+  }, []);
 
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
@@ -109,6 +167,32 @@ function Shop() {
   const showNotification = (message, type = 'success') => {
     setNotification({ message, type });
     setTimeout(() => setNotification(null), 3000);
+  };
+
+  const toggleWishlist = async (e, productId) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+      showNotification('Please log in to save items to wishlist', 'error');
+      setTimeout(() => navigate('/login'), 1500);
+      return;
+    }
+
+    setAddingToWishlist(productId);
+    try {
+      const response = await authAPI.addToWishlist(productId);
+      if (response.success) {
+        setWishlistIds((prev) => new Set(prev).add(productId));
+        showNotification(response.message || 'Added to wishlist!', 'success');
+      }
+    } catch (err) {
+      console.error('Error updating wishlist:', err);
+      showNotification(err.message || 'Failed to update wishlist', 'error');
+    } finally {
+      setAddingToWishlist(null);
+    }
   };
 
   const addToCart = async (productId) => {
@@ -247,72 +331,159 @@ function Shop() {
           </div>
         ) : (
           <div className="products-grid">
-            {products.map((product) => (
-              <div key={product._id} className="product-card">
-                <Link to={`/product/${product._id}`} className="product-image-link">
-                  <div className="product-image">
-                    <img src={product.image} alt={product.name} />
-                    {product.stock === 0 && (
-                      <div className="out-of-stock-badge">Out of Stock</div>
+            {products.map((product) => {
+              const badge = getProductBadge(product);
+              const isWishlisted = wishlistIds.has(product._id);
+              const reviewCount = Array.isArray(product.reviews) ? product.reviews.length : 0;
+              const hasRating = Number(product.rating) > 0 || reviewCount > 0;
+              const hasDiscount =
+                Number(product.originalPrice) > Number(product.price) &&
+                Number(product.price) > 0;
+              const discountPercent = hasDiscount
+                ? Math.round(
+                    ((Number(product.originalPrice) - Number(product.price)) /
+                      Number(product.originalPrice)) *
+                      100
+                  )
+                : 0;
+
+              return (
+                <div key={product._id} className="product-card">
+                  <div className="product-image-wrap">
+                    <Link to={`/product/${product._id}`} className="product-image-link">
+                      <div className="product-image">
+                        <img src={product.image} alt={product.name} loading="lazy" />
+                      </div>
+                    </Link>
+
+                    {badge && (
+                      <span className={`product-badge badge-${badge.type}`}>
+                        {badge.label}
+                      </span>
                     )}
-                    {product.stock > 0 && product.stock < 10 && (
-                      <div className="low-stock-badge">Only {product.stock} left!</div>
+
+                    <button
+                      type="button"
+                      className={`wishlist-icon-btn ${isWishlisted ? 'wishlisted' : ''}`}
+                      onClick={(e) => toggleWishlist(e, product._id)}
+                      disabled={addingToWishlist === product._id}
+                      aria-label={isWishlisted ? 'Saved in wishlist' : 'Add to wishlist'}
+                      title={isWishlisted ? 'Saved in wishlist' : 'Add to wishlist'}
+                    >
+                      <Heart
+                        size={18}
+                        fill={isWishlisted ? '#ef4444' : 'none'}
+                        stroke={isWishlisted ? '#ef4444' : '#374151'}
+                      />
+                    </button>
+
+                    {hasRating && (
+                      <div
+                        className="product-rating-pill"
+                        aria-label={`Rated ${Number(product.rating).toFixed(1)} out of 5`}
+                      >
+                        <span className="rating-value">{Number(product.rating).toFixed(1)}</span>
+                        <Star size={12} fill="#134e35" stroke="#134e35" />
+                        {reviewCount > 0 && (
+                          <>
+                            <span className="rating-divider">|</span>
+                            <span className="rating-count">{reviewCount}</span>
+                          </>
+                        )}
+                      </div>
                     )}
                   </div>
-                </Link>
-                <div className="product-info">
-                  <Link to={`/product/${product._id}`} className="product-name-link">
-                    <h3 className="product-name">{product.name}</h3>
-                  </Link>
-                  <p className="product-category">{product.category}</p>
-                  <p className="product-price">{priceFormatter.format(Number(product.price || 0))}</p>
-                  
-                  {product.category !== 'accessories' ? (
-                    <div className="product-meta">
-                      <span className="difficulty">
-                        🌱 {product.difficulty || 'Medium'}
-                      </span>
-                      <span className="sunlight">
-                        ☀️ {product.sunlight || 'Medium'}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="product-meta">
-                      {product.toolType && (
-                        <span className="tool-type">
-                          🛠️ {product.toolType.replace(/-/g, ' ')}
-                        </span>
-                      )}
-                      {product.warranty && (
-                        <span className="warranty">
-                          ✓ {product.warranty}
-                        </span>
-                      )}
-                    </div>
-                  )}
 
-                  <button
-                    className={`add-to-cart-btn ${addingToCart === product._id ? 'adding' : ''}`}
-                    onClick={() => addToCart(product._id)}
-                    disabled={product.stock === 0 || addingToCart === product._id}
-                  >
-                    {product.stock === 0 ? (
-                      'Out of Stock'
-                    ) : addingToCart === product._id ? (
-                      <>
-                        <Loader2 size={18} className="spin" />
-                        Adding...
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingCart size={18} />
-                        Add to Cart
-                      </>
+                  <div className="product-info">
+                    <span className="product-category">{product.category}</span>
+
+                    <Link to={`/product/${product._id}`} className="product-name-link">
+                      <h3 className="product-name">{product.name}</h3>
+                    </Link>
+
+                    {product.description && (
+                      <p className="product-subtitle">{product.description}</p>
                     )}
-                  </button>
+
+                    <div className="product-price-row">
+                      <span className="product-price">
+                        {priceFormatter.format(Number(product.price || 0))}
+                      </span>
+                      {hasDiscount && (
+                        <>
+                          <span className="product-original-price">
+                            {priceFormatter.format(Number(product.originalPrice))}
+                          </span>
+                          <span className="product-discount-badge">
+                            {discountPercent}% OFF
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    {product.category !== 'accessories' ? (
+                      <div className="product-meta">
+                        {product.sunlight && (
+                          <span className="care-chip" title="Sunlight requirement">
+                            <Sun size={14} />
+                            <span>{formatLabel(product.sunlight)} Light</span>
+                          </span>
+                        )}
+                        {product.waterFrequency && (
+                          <span className="care-chip" title="Watering frequency">
+                            <Droplets size={14} />
+                            <span>{product.waterFrequency}</span>
+                          </span>
+                        )}
+                        {product.difficulty && (
+                          <span className="care-chip" title="Care difficulty">
+                            <Sprout size={14} />
+                            <span>{formatLabel(product.difficulty)} Care</span>
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      (product.toolType || product.warranty) && (
+                        <div className="product-meta">
+                          {product.toolType && (
+                            <span className="care-chip">
+                              <Wrench size={14} />
+                              <span>{product.toolType.replace(/-/g, ' ')}</span>
+                            </span>
+                          )}
+                          {product.warranty && (
+                            <span className="care-chip">
+                              <ShieldCheck size={14} />
+                              <span>{product.warranty}</span>
+                            </span>
+                          )}
+                        </div>
+                      )
+                    )}
+
+                    <button
+                      className={`add-to-cart-btn ${addingToCart === product._id ? 'adding' : ''}`}
+                      onClick={() => addToCart(product._id)}
+                      disabled={product.stock === 0 || addingToCart === product._id}
+                    >
+                      {product.stock === 0 ? (
+                        'Out of Stock'
+                      ) : addingToCart === product._id ? (
+                        <>
+                          <Loader2 size={18} className="spin" />
+                          Adding...
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingCart size={18} />
+                          Add to Cart
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
