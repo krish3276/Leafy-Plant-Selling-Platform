@@ -11,6 +11,8 @@ import {
   Star,
   Wrench,
   ShieldCheck,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { productAPI, cartAPI, authAPI } from '../utils/api';
 import '../styles/Shop.css';
@@ -47,6 +49,31 @@ const getProductBadge = (product) => {
   return null;
 };
 
+const getPaginationItems = (currentPage, totalPages) => {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+  }
+
+  const items = [1];
+  const left = Math.max(2, currentPage - 1);
+  const right = Math.min(totalPages - 1, currentPage + 1);
+
+  if (left > 2) {
+    items.push('ellipsis-left');
+  }
+
+  for (let page = left; page <= right; page += 1) {
+    items.push(page);
+  }
+
+  if (right < totalPages - 1) {
+    items.push('ellipsis-right');
+  }
+
+  items.push(totalPages);
+  return items;
+};
+
 function Shop() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -59,6 +86,8 @@ function Shop() {
   const [addingToWishlist, setAddingToWishlist] = useState(null);
   const [notification, setNotification] = useState(null);
   const [searchInput, setSearchInput] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(12);
   const [filters, setFilters] = useState({
     category: '',
     search: '',
@@ -69,6 +98,11 @@ function Shop() {
   useEffect(() => {
     fetchProducts();
   }, [filters]);
+
+  // Reset to page 1 when category, search, or sorting changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filters.category, filters.search, filters.sort]);
 
   // Load user's existing wishlist if logged in
   useEffect(() => {
@@ -164,6 +198,17 @@ function Shop() {
     setFilters({ ...filters, sort: e.target.value });
   };
 
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handlePageSizeChange = (e) => {
+    setPageSize(Number(e.target.value));
+    setCurrentPage(1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const showNotification = (message, type = 'success') => {
     setNotification({ message, type });
     setTimeout(() => setNotification(null), 3000);
@@ -235,6 +280,14 @@ function Shop() {
       </div>
     );
   }
+
+  const totalProducts = products.length;
+  const totalPages = Math.max(1, Math.ceil(totalProducts / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const endIndex = Math.min(startIndex + pageSize, totalProducts);
+  const paginatedProducts = products.slice(startIndex, endIndex);
+  const paginationItems = getPaginationItems(safePage, totalPages);
 
   return (
     <div className="shop-container">
@@ -331,7 +384,7 @@ function Shop() {
           </div>
         ) : (
           <div className="products-grid">
-            {products.map((product) => {
+            {paginatedProducts.map((product) => {
               const badge = getProductBadge(product);
               const isWishlisted = wishlistIds.has(product._id);
               const reviewCount = Array.isArray(product.reviews) ? product.reviews.length : 0;
@@ -347,7 +400,15 @@ function Shop() {
                   )
                 : 0;
 
-              return (
+              const totalProducts = products.length;
+  const totalPages = Math.max(1, Math.ceil(totalProducts / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const endIndex = Math.min(startIndex + pageSize, totalProducts);
+  const paginatedProducts = products.slice(startIndex, endIndex);
+  const paginationItems = getPaginationItems(safePage, totalPages);
+
+  return (
                 <div key={product._id} className="product-card">
                   <div className="product-image-wrap">
                     <Link to={`/product/${product._id}`} className="product-image-link">
@@ -488,10 +549,76 @@ function Shop() {
         )}
       </div>
 
-      {/* Results Info */}
-      <div className="results-info">
-        Showing {products.length} product{products.length !== 1 ? 's' : ''}
-      </div>
+      {/* Pagination & Results Info */}
+      {totalProducts > 0 && (
+        <div className="shop-pagination-wrapper">
+          <div className="pagination-meta-bar">
+            <div className="results-info">
+              Showing <strong>{startIndex + 1}–{endIndex}</strong> of{' '}
+              <strong>{totalProducts}</strong> product{totalProducts !== 1 ? 's' : ''}
+            </div>
+
+            <div className="page-size-selector">
+              <label htmlFor="shop-page-size">Show:</label>
+              <select
+                id="shop-page-size"
+                value={pageSize}
+                onChange={handlePageSizeChange}
+              >
+                <option value={12}>12 per page</option>
+                <option value={24}>24 per page</option>
+                <option value={48}>48 per page</option>
+              </select>
+            </div>
+          </div>
+
+          {totalPages > 1 && (
+            <nav className="pagination-controls" aria-label="Product pagination">
+              <button
+                type="button"
+                className="pagination-btn pagination-nav"
+                onClick={() => handlePageChange(safePage - 1)}
+                disabled={safePage === 1}
+              >
+                <ChevronLeft size={16} />
+                <span>Previous</span>
+              </button>
+
+              <div className="pagination-numbers">
+                {paginationItems.map((item) =>
+                  typeof item === 'string' ? (
+                    <span key={item} className="pagination-ellipsis" aria-hidden="true">
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      className={`pagination-btn pagination-num ${
+                        safePage === item ? 'active' : ''
+                      }`}
+                      onClick={() => handlePageChange(item)}
+                      aria-current={safePage === item ? 'page' : undefined}
+                    >
+                      {item}
+                    </button>
+                  )
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="pagination-btn pagination-nav"
+                onClick={() => handlePageChange(safePage + 1)}
+                disabled={safePage === totalPages}
+              >
+                <span>Next</span>
+                <ChevronRight size={16} />
+              </button>
+            </nav>
+          )}
+        </div>
+      )}
     </div>
   );
 }
