@@ -1,15 +1,19 @@
 import express from 'express';
 import multer from 'multer';
-import { chat, analyzeImage } from '../controllers/chatController.js';
+import { getChatHistory, sendMessage, analyzeImage } from '../controllers/chatController.js';
 
 const router = express.Router();
 
 const upload = multer({ storage: multer.memoryStorage() });
 
+// GET /api/chat/:userId
+// Returns persisted chat history sorted oldest-to-newest
+router.get('/:userId', getChatHistory);
+
 // POST /api/chat
-// Body: { messages: [{ role: 'user' | 'assistant', content: string }] }
-// Returns: Server-Sent Events stream of { text } chunks, terminated by [DONE]
-router.post('/', chat);
+// Body: { userId: string, message: string }
+// Returns: { success: true, reply: string }
+router.post('/', sendMessage);
 
 // POST /api/chat/analyze-image
 // FormData: { image: File, message?: string }

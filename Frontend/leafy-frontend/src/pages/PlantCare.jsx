@@ -4,6 +4,17 @@ import '../styles/PlantCare.css';
 
 const API_BASE_URL = `${import.meta.env.VITE_API_URL}/api`;
 
+const getChatUserId = () => {
+  try {
+    const raw = localStorage.getItem('user');
+    if (!raw) return 'guest_user';
+    const parsed = JSON.parse(raw);
+    return parsed?.id || parsed?._id || 'guest_user';
+  } catch {
+    return 'guest_user';
+  }
+};
+
 const WELCOME_MESSAGE = {
   id: 'welcome',
   role: 'assistant',
@@ -178,6 +189,28 @@ function PlantCare() {
   useEffect(() => {
     window.scrollTo(0, 0);
     inputRef.current?.focus({ preventScroll: true });
+
+    const loadChatHistory = async () => {
+      try {
+        const userId = getChatUserId();
+        const resp = await fetch(`${API_BASE_URL}/chat/${encodeURIComponent(userId)}`);
+        if (!resp.ok) return;
+        const data = await resp.json();
+
+        if (data.success && Array.isArray(data.messages) && data.messages.length > 0) {
+          const restored = data.messages.map((msg, idx) => ({
+            id: msg._id || `hist-${idx}`,
+            role: msg.role === 'model' ? 'assistant' : 'user',
+            content: msg.text,
+          }));
+          setMessages([WELCOME_MESSAGE, ...restored]);
+        }
+      } catch (err) {
+        console.error('[PlantCare] Failed to load chat history:', err);
+      }
+    };
+
+    loadChatHistory();
   }, []);
 
   useEffect(() => {
@@ -320,71 +353,32 @@ function PlantCare() {
     setInput('');
     setIsStreaming(true);
 
-    // For API: send history + user message (diagnosis context embedded in user message)
-    const apiMessages = [...history, { role: 'user', content: finalUserContent }];
-
-    // console.log('[PlantCare] Sending chat message with history length:', history.length);
-
     try {
       const controller = new AbortController();
       abortRef.current = controller;
 
+      const userId = getChatUserId();
       const response = await fetch(`${API_BASE_URL}/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: apiMessages }),
+        body: JSON.stringify({ userId, message: finalUserContent }),
         signal: controller.signal,
       });
 
-      if (!response.ok) {
-        throw new Error(`Server error: ${response.status}`);
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data?.message || `Server error: ${response.status}`);
       }
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop();
-
-        for (const line of lines) {
-          if (!line.startsWith('data: ')) continue;
-          const raw = line.slice(6);
-          if (raw === '[DONE]') break;
-
-          try {
-            const parsed = JSON.parse(raw);
-            if (parsed.error) {
-              setMessages((prev) => {
-                const updated = [...prev];
-                updated[updated.length - 1] = {
-                  ...updated[updated.length - 1],
-                  content: parsed.error,
-                };
-                return updated;
-              });
-              break;
-            }
-            if (parsed.text) {
-              setMessages((prev) => {
-                const updated = [...prev];
-                updated[updated.length - 1] = {
-                  ...updated[updated.length - 1],
-                  content: updated[updated.length - 1].content + parsed.text,
-                };
-                return updated;
-              });
-            }
-          } catch {
-            // skip malformed JSON chunks
-          }
-        }
-      }
+      setMessages((prev) => {
+        const updated = [...prev];
+        updated[updated.length - 1] = {
+          ...updated[updated.length - 1],
+          content: data.reply || 'I received your message, please try again.',
+        };
+        return updated;
+      });
     } catch (err) {
       if (err.name === 'AbortError') return;
       setMessages((prev) => {
@@ -392,6 +386,7 @@ function PlantCare() {
         updated[updated.length - 1] = {
           ...updated[updated.length - 1],
           content:
+            err.message ||
             'Could not reach the plant care assistant. Please make sure the server is running and your Gemini API key is set.',
         };
         return updated;

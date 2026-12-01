@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import Chat from '../models/Chat.js';
 
 let genAI = null;
 const getGenAI = () => {
@@ -263,106 +264,126 @@ export const analyzeImage = async (req, res) => {
   }
 };
 
-export const chat = async (req, res) => {
+export const getChatHistory = async (req, res) => {
   try {
-    const { messages } = req.body;
+    const { userId } = req.params;
 
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
+    if (!userId) {
       return res.status(400).json({
         success: false,
-        message: 'Messages array is required and cannot be empty.',
+        message: 'userId is required.',
       });
     }
 
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
-    res.setHeader('X-Accel-Buffering', 'no');
-    res.flushHeaders();
+    const messages = await Chat.find({ userId }).sort({ createdAt: 1 });
 
-    let ai;
+    return res.status(200).json({
+      success: true,
+      messages,
+    });
+  } catch (error) {
+    console.error('[getChatHistory] Error:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to load chat history.',
+      error: error.message,
+    });
+  }
+};
+
+export const sendMessage = async (req, res) => {
+  try {
+    const { userId, message } = req.body;
+    const trimmedMessage = typeof message === 'string' ? message.trim() : '';
+
+    if (!userId || !trimmedMessage) {
+      return res.status(400).json({
+        success: false,
+        message: 'userId and message are required.',
+      });
+    }
+
+    const pastMessages = await Chat.find({ userId }).sort({ createdAt: 1 });
+    const history = pastMessages.map((msg) => ({
+      role: msg.role === 'user' ? 'user' : 'model',
+      parts: [{ text: msg.text }],
+    }));
+
+    // Gemini requires history to start with a 'user' message if non-empty
+    while (history.length > 0 && history[0].role !== 'user') {
+      history.shift();
+    }
+
+    let replyText = '';
+    let ai = null;
     try {
       ai = getGenAI();
     } catch (keyErr) {
-      console.error('[chat] Gemini API key error:', keyErr.message);
-      // Dev mode fallback for chat
+      console.error('[sendMessage] Gemini API key error:', keyErr.message);
       if (process.env.NODE_ENV !== 'production') {
-        // console.log('[chat] Using mock response (dev mode)');
-        const mockResponse = 'That sounds like a great plant care question! Based on what you\'ve described, I\'d recommend increasing humidity to 60-70% and watering when the top inch of soil is dry. Make sure your plant has bright, indirect light and keep temperatures between 65-75°F. Is there anything specific about watering or sunlight you\'d like to know more about?';
-        res.write(`data: ${JSON.stringify({ text: mockResponse })}\n\n`);
-        res.write('data: [DONE]\n\n');
-        res.end();
-        return;
-      }
-      res.write(`data: ${JSON.stringify({ error: 'GEMINI_API_KEY not configured. Please set it in your .env file.' })}\n\n`);
-      res.end();
-      return;
-    }
-
-    const history = messages.slice(0, -1).map((msg) => ({
-      role: msg.role === 'user' ? 'user' : 'model',
-      parts: [{ text: msg.content }],
-    }));
-
-    const lastMessage = messages[messages.length - 1];
-
-    let lastError = null;
-    for (const modelName of MODEL_FALLBACKS) {
-      try {
-        // console.log(`[chat] Trying model: ${modelName}`);
-        const model = ai.getGenerativeModel({
-          model: modelName,
-          systemInstruction: SYSTEM_PROMPT,
+        replyText =
+          "That sounds like a great plant care question! Based on what you've described, I'd recommend watering when the top inch of soil is dry and keeping your plant in bright, indirect light. Is there anything specific about watering or sunlight you'd like to know?";
+      } else {
+        return res.status(500).json({
+          success: false,
+          message: 'GEMINI_API_KEY not configured. Please set it in your .env file.',
         });
-        await tryStream(model, history, lastMessage, res);
-        res.write('data: [DONE]\n\n');
-        res.end();
-        return;
-      } catch (err) {
-        lastError = err;
-        const is429 = err.message && (err.message.includes('429') || err.message.includes('quota'));
-        const is404 = err.message && err.message.includes('404');
-        console.warn(`[chat] Model ${modelName} failed: ${err.message?.substring(0, 100)}`);
-        if (is429 || is404) {
-          // console.log(`[chat] Model ${modelName} unavailable (${is429 ? '429 quota' : '404'}), trying next...`);
-          continue;
+      }
+    }
+
+    if (ai && !replyText) {
+      let lastError = null;
+      for (const modelName of MODEL_FALLBACKS) {
+        try {
+          const model = ai.getGenerativeModel({
+            model: modelName,
+            systemInstruction: SYSTEM_PROMPT,
+          });
+          const chatSession = model.startChat({ history });
+          const result = await chatSession.sendMessage(trimmedMessage);
+          replyText = result.response.text();
+          if (replyText) break;
+        } catch (err) {
+          lastError = err;
+          const errMsg = err.message || '';
+          const is429 = errMsg.includes('429') || errMsg.includes('quota');
+          const is404 = errMsg.includes('404');
+          console.warn(`[sendMessage] Model ${modelName} failed: ${errMsg.substring(0, 100)}`);
+          if (is429 || is404) {
+            continue;
+          }
+          throw err;
         }
-        throw err;
+      }
+
+      if (!replyText && lastError && (lastError.message?.includes('429') || lastError.message?.includes('quota'))) {
+        if (process.env.NODE_ENV !== 'production') {
+          replyText =
+            "Based on your plant care question, ensure the pot has good drainage, water when the top inch of soil feels dry, and place it in bright indirect light. Would you like specific advice for your plant species?";
+        } else {
+          return res.status(429).json({
+            success: false,
+            message: 'Gemini API quota exceeded. Please wait a moment and try again.',
+          });
+        }
+      }
+
+      if (!replyText) {
+        throw lastError || new Error('Failed to generate a reply from Gemini.');
       }
     }
 
-    // All models failed - check if it's a quota error and use mock in dev mode
-    if (lastError && (lastError.message.includes('429') || lastError.message.includes('quota'))) {
-      if (process.env.NODE_ENV !== 'production') {
-        // console.log('[chat] All models quota exceeded, using mock response (dev mode)');
-        const mockResponse = `Based on the plant analysis provided, here are my recommendations:
+    await Chat.create([
+      { userId, role: 'user', text: trimmedMessage },
+      { userId, role: 'model', text: replyText },
+    ]);
 
-1. **Immediate Action**: Address any urgent issues first. The health score indicates the plant needs attention.
-
-2. **Watering**: Water when the top inch of soil feels dry. Ensure the pot has drainage holes to prevent root rot.
-
-3. **Light**: Most plants thrive in bright, indirect light. Avoid direct harsh afternoon sun which can scorch leaves.
-
-4. **Humidity**: Increase humidity by misting the leaves daily or placing the pot on a tray with pebbles and water.
-
-5. **Environment**: Keep temperatures between 65-75°F and away from cold drafts or heating vents.
-
-6. **Monitoring**: Check the plant every few days and adjust care based on its response.
-
-Would you like specific recommendations for watering frequency, fertilizing schedule, or pest treatment options?`;
-        res.write(`data: ${JSON.stringify({ text: mockResponse })}\n\n`);
-        res.write('data: [DONE]\n\n');
-        res.end();
-        return;
-      }
-      res.write(`data: ${JSON.stringify({ error: 'Gemini API quota exceeded. Please wait a moment and try again.' })}\n\n`);
-      res.end();
-      return;
-    }
-
-    throw lastError;
+    return res.status(200).json({
+      success: true,
+      reply: replyText,
+    });
   } catch (error) {
-    console.error('[chat] Error:', error.message);
+    console.error('[sendMessage] Error:', error.message);
 
     let userMessage = 'Something went wrong. Please try again.';
     if (error.message && error.message.includes('429')) {
@@ -373,10 +394,9 @@ Would you like specific recommendations for watering frequency, fertilizing sche
       userMessage = 'Gemini API key is not configured on the server.';
     }
 
-    if (!res.headersSent) {
-      return res.status(500).json({ success: false, message: userMessage });
-    }
-    res.write(`data: ${JSON.stringify({ error: userMessage })}\n\n`);
-    res.end();
+    return res.status(500).json({
+      success: false,
+      message: userMessage,
+    });
   }
 };
