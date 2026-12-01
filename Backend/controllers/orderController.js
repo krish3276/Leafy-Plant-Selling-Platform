@@ -3,6 +3,10 @@ import User from '../models/User.js';
 import Product from '../models/Product.js';
 import { syncGardenPlantsFromOrder } from './gardenController.js';
 import { createNotification } from './notificationController.js';
+import {
+  sendOrderConfirmationEmail,
+  sendOrderStatusEmail,
+} from '../utils/emailService.js';
 import { getRazorpayInstance } from '../config/razorpay.js';
 
 // Create a new order
@@ -143,6 +147,11 @@ export const createOrder = async (req, res) => {
     // Clear user's cart
     user.cart = [];
     await user.save();
+
+    // Send order confirmation email to customer (non-blocking)
+    sendOrderConfirmationEmail(user, order).catch((err) =>
+      console.error('Order confirmation email error:', err.message)
+    );
 
     // Notify all admins about the new order
     try {
@@ -413,6 +422,16 @@ export const cancelOrder = async (req, res) => {
     order.cancelledAt = new Date();
     await order.save();
 
+    // Send cancellation email to customer (non-blocking)
+    User.findById(order.user)
+      .select('firstName lastName email')
+      .then((customer) => {
+        if (customer) {
+          return sendOrderStatusEmail(customer, order);
+        }
+      })
+      .catch((err) => console.error('Order cancellation email error:', err.message));
+
     // Create notification for user about cancellation
     try {
       const user = await User.findById(order.user).select('_id firstName lastName');
@@ -630,6 +649,18 @@ export const updateOrderStatus = async (req, res) => {
     }
 
     await order.save();
+
+    // Send status update email to customer (non-blocking)
+    if (orderStatus) {
+      User.findById(order.user)
+        .select('firstName lastName email')
+        .then((customer) => {
+          if (customer) {
+            return sendOrderStatusEmail(customer, order);
+          }
+        })
+        .catch((err) => console.error('Order status email error:', err.message));
+    }
 
     // Notify admins about order status change
     try {

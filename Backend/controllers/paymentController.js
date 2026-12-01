@@ -5,6 +5,7 @@ import User from '../models/User.js';
 import Product from '../models/Product.js';
 import { syncGardenPlantsFromOrder } from './gardenController.js';
 import { createNotification } from './notificationController.js';
+import { sendOrderConfirmationEmail } from '../utils/emailService.js';
 
 // ─── GET KEY ────────────────────────────────────────────────────────────────
 // Returns the Razorpay key_id to the frontend so it never has to be hardcoded
@@ -231,6 +232,11 @@ export const verifyAndCreateOrder = async (req, res) => {
 
     user.cart = [];
     await user.save();
+
+    // Send order confirmation email to customer (non-blocking)
+    sendOrderConfirmationEmail(user, order).catch((err) =>
+      console.error('Razorpay order confirmation email error:', err.message)
+    );
 
     // ── Notify Admins ───────────────────────────────────────────────────────
     try {

@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import Product from '../models/Product.js';
 import { OAuth2Client } from 'google-auth-library';
+import { sendWelcomeEmail } from '../utils/emailService.js';
 import crypto from 'crypto';
 import { validationResult } from 'express-validator';
 
@@ -49,6 +50,11 @@ export const signup = async (req, res) => {
     // 5. GENERATE JWT TOKEN
     // Use the method we defined in User model
     const token = user.generateAuthToken();
+
+    // Send welcome email (non-blocking)
+    sendWelcomeEmail(user).catch((err) =>
+      console.error('Welcome email error:', err.message)
+    );
 
     // 6. SEND RESPONSE
     // Don't send password back (even though it's hashed)
