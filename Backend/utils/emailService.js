@@ -6,12 +6,12 @@ const getClientUrl = () => {
   return (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, '');
 };
 
-const isEmailConfigured = () => {
+const isSmtpConfigured = () => {
   return Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
 };
 
 const getTransporter = () => {
-  if (!isEmailConfigured()) {
+  if (!isSmtpConfigured()) {
     return null;
   }
 
@@ -26,6 +26,62 @@ const getTransporter = () => {
   }
 
   return transporter;
+};
+
+const sendViaResend = async ({ to, subject, html, text }) => {
+  const fromAddress =
+    process.env.EMAIL_FROM || 'Leafy Plants <onboarding@resend.dev>';
+
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: fromAddress,
+      to: Array.isArray(to) ? to : [to],
+      subject,
+      html,
+      text,
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.message || `Resend API error (${response.status})`);
+  }
+
+  return { success: true, provider: 'resend', messageId: data.id };
+};
+
+const sendViaBrevo = async ({ to, subject, html, text }) => {
+  const senderEmail = process.env.EMAIL_USER || process.env.EMAIL_FROM;
+  if (!senderEmail) {
+    throw new Error('EMAIL_USER or EMAIL_FROM is required for Brevo');
+  }
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': process.env.BREVO_API_KEY,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      sender: { name: 'Leafy Plants', email: senderEmail },
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+      textContent: text,
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.message || `Brevo API error (${response.status})`);
+  }
+
+  return { success: true, provider: 'brevo', messageId: data.messageId };
 };
 
 const formatINR = (amount) => {
@@ -55,9 +111,20 @@ const wrapEmailLayout = (title, bodyHtml) => `
 `;
 
 export const sendEmail = async ({ to, subject, html, text }) => {
+  if (process.env.RESEND_API_KEY) {
+    return sendViaResend({ to, subject, html, text });
+  }
+
+  if (process.env.BREVO_API_KEY) {
+    return sendViaBrevo({ to, subject, html, text });
+  }
+
   const client = getTransporter();
   if (!client) {
-    console.warn('[EmailService] EMAIL_USER or EMAIL_PASS not set — skipping email:', subject);
+    console.warn(
+      '[EmailService] No email provider configured (RESEND_API_KEY, BREVO_API_KEY, or EMAIL_USER/EMAIL_PASS) — skipping:',
+      subject
+    );
     return { skipped: true };
   }
 
@@ -69,7 +136,7 @@ export const sendEmail = async ({ to, subject, html, text }) => {
     html,
   });
 
-  return { success: true, messageId: info.messageId };
+  return { success: true, provider: 'smtp', messageId: info.messageId };
 };
 
 export const sendWelcomeEmail = async (user) => {

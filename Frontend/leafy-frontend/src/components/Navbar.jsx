@@ -35,7 +35,7 @@ function Navbar() {
     // Check if user is logged in
     const authToken = localStorage.getItem('authToken');
     setIsLoggedIn(!!authToken);
-    
+
     // Fetch cart count if logged in
     if (authToken) {
       fetchCartCount();
@@ -44,7 +44,7 @@ function Navbar() {
     // Listen for cart updates
     const handleCartUpdate = () => fetchCartCount();
     window.addEventListener('cartUpdated', handleCartUpdate);
-    
+
     // Listen for storage changes (login/logout)
     const handleStorageChange = () => {
       const token = localStorage.getItem('authToken');
@@ -121,7 +121,7 @@ function Navbar() {
 
         {/* Icons */}
         <div className="navbar-icons">
-         
+
           <Link to="/cart" className="icon-link cart-icon-wrapper">
             <ShoppingCart size={22} />
             {cartCount > 0 && (
@@ -169,7 +169,7 @@ function Navbar() {
               </div>
             </div>
             <NavLink to="/plant-care" className={({ isActive }) => `mobile-nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsMobileMenuOpen(false)}>
-              Plant Care
+              AI Plant Assistant
             </NavLink>
             <NavLink to="/about" className={({ isActive }) => `mobile-nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsMobileMenuOpen(false)}>
               About
