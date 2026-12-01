@@ -114,7 +114,7 @@ function Navbar() {
               <Link to="/shop/succulents" onClick={() => setIsMobileMenuOpen(false)}>Succulents</Link>
             </div>
           </div>
-          <NavLink to="/plant-care" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsMobileMenuOpen(false)}>Plant Care</NavLink>
+          <NavLink to="/plant-care" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsMobileMenuOpen(false)}>AI Plant Assistant</NavLink>
           <NavLink to="/about" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsMobileMenuOpen(false)}>About</NavLink>
           <NavLink to="/contact" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsMobileMenuOpen(false)}>Contact</NavLink>
         </div>
