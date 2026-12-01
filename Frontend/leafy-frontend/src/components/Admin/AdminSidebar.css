@@ -152,8 +152,21 @@
   background: rgba(255, 255, 255, 0.3);
 }
 
+.admin-sidebar-backdrop {
+  display: none;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
+  .admin-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    top: 70px;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 98;
+  }
+
   .admin-sidebar {
     position: fixed;
     left: 0;
@@ -161,12 +174,21 @@
     height: calc(100vh - 70px);
     z-index: 99;
     transform: translateX(-100%);
+    pointer-events: none;
     transition: transform 0.3s ease;
-    width: min(280px, 86vw);
+    width: 240px;
+    max-width: 72vw;
+  }
+
+  .admin-sidebar.closed {
+    width: 240px;
+    transform: translateX(-100%);
+    pointer-events: none;
   }
 
   .admin-sidebar.open {
     transform: translateX(0);
+    pointer-events: auto;
   }
 
   .admin-sidebar-logo {

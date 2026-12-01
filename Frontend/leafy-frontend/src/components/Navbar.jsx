@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Search, ShoppingCart, User, Menu, X } from 'lucide-react';
+import { Search, ShoppingCart, User, Menu, X, Sun, Moon } from 'lucide-react';
 import { cartAPI } from '../utils/api';
 import './Navbar.css';
 
@@ -12,6 +12,16 @@ function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [theme, setTheme] = useState(() => localStorage.getItem('leafy-theme') || 'light');
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('leafy-theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   const fetchCartCount = async () => {
     const token = localStorage.getItem('authToken');
@@ -121,6 +131,15 @@ function Navbar() {
 
         {/* Icons */}
         <div className="navbar-icons">
+          <button
+            type="button"
+            className="icon-link theme-toggle-btn"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+          </button>
 
           <Link to="/cart" className="icon-link cart-icon-wrapper">
             <ShoppingCart size={22} />

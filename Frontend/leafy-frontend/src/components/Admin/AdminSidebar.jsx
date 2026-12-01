@@ -13,7 +13,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import './AdminSidebar.css';
 
-function AdminSidebar({ activeTab, setActiveTab, sidebarOpen, user }) {
+function AdminSidebar({ activeTab, setActiveTab, sidebarOpen, onCloseSidebar, user }) {
   const navigate = useNavigate();
 
   const menuItems = [
@@ -74,7 +74,12 @@ function AdminSidebar({ activeTab, setActiveTab, sidebarOpen, user }) {
           <button
             key={item.id}
             className={`admin-menu-item ${activeTab === item.id ? 'active' : ''}`}
-            onClick={() => setActiveTab(item.id)}
+            onClick={() => {
+              setActiveTab(item.id);
+              if (window.innerWidth <= 768 && onCloseSidebar) {
+                onCloseSidebar();
+              }
+            }}
           >
             <span className="admin-menu-icon">{item.icon}</span>
             <span className="admin-menu-label">{item.label}</span>

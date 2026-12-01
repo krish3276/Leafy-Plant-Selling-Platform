@@ -25,7 +25,9 @@ function AdminDashboard() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 768 : true
+  );
   const [activeTab, setActiveTab] = useState('dashboard');
   const [userRoleFilter, setUserRoleFilter] = useState('');
   const [productFilterId, setProductFilterId] = useState('');
@@ -105,11 +107,20 @@ function AdminDashboard() {
 
   return (
     <div className="admin-dashboard-container">
+      {sidebarOpen && (
+        <div
+          className="admin-sidebar-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Sidebar */}
       <AdminSidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         sidebarOpen={sidebarOpen}
+        onCloseSidebar={() => setSidebarOpen(false)}
         user={user}
       />
 

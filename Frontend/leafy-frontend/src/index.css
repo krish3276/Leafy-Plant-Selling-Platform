@@ -62,3 +62,431 @@ body,
 #root {
   min-width: 320px;
 }
+
+/* ==================== DARK THEME ==================== */
+html[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+html[data-theme='dark'] body {
+  background-color: #0f1713;
+  color: #edf2ee;
+}
+
+/* Navbar */
+html[data-theme='dark'] .navbar {
+  background: linear-gradient(180deg, rgba(15, 23, 19, 0.94) 0%, rgba(15, 23, 19, 0.88) 100%);
+}
+
+html[data-theme='dark'] .navbar-container {
+  background: rgba(22, 32, 27, 0.88);
+  border-color: rgba(167, 243, 208, 0.14);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='dark'] .navbar-logo,
+html[data-theme='dark'] .nav-link,
+html[data-theme='dark'] .icon-link,
+html[data-theme='dark'] .hamburger-menu {
+  color: #e5efe8;
+}
+
+html[data-theme='dark'] .nav-link:hover,
+html[data-theme='dark'] .nav-link.active {
+  color: #6ee7b7;
+}
+
+html[data-theme='dark'] .icon-link {
+  background: rgba(110, 231, 183, 0.1);
+  border-color: rgba(110, 231, 183, 0.16);
+}
+
+html[data-theme='dark'] .icon-link:hover {
+  background: rgba(110, 231, 183, 0.18);
+  color: #6ee7b7;
+}
+
+html[data-theme='dark'] .dropdown-content,
+html[data-theme='dark'] .user-dropdown-menu,
+html[data-theme='dark'] .mobile-menu {
+  background-color: #16201b;
+  border: 1px solid rgba(167, 243, 208, 0.12);
+}
+
+html[data-theme='dark'] .dropdown-content a,
+html[data-theme='dark'] .mobile-nav-link {
+  color: #dce7df;
+}
+
+html[data-theme='dark'] .dropdown-content a:hover {
+  background-color: #1f2e26;
+  color: #6ee7b7;
+}
+
+/* Common Page & Section Surfaces */
+html[data-theme='dark'] .hero,
+html[data-theme='dark'] .featured-categories,
+html[data-theme='dark'] .popular-picks,
+html[data-theme='dark'] .why-shop,
+html[data-theme='dark'] .shop-container,
+html[data-theme='dark'] .product-detail-container,
+html[data-theme='dark'] .plantcare-page,
+html[data-theme='dark'] .cart-container,
+html[data-theme='dark'] .checkout-container,
+html[data-theme='dark'] .account-container,
+html[data-theme='dark'] .about-page,
+html[data-theme='dark'] .contact-page,
+html[data-theme='dark'] .faqs-page,
+html[data-theme='dark'] .auth-container {
+  background-color: #0f1713;
+  color: #edf2ee;
+}
+
+/* Cards & Panels */
+html[data-theme='dark'] .category-card,
+html[data-theme='dark'] .popular-picks .product-card,
+html[data-theme='dark'] .shop-container .product-card,
+html[data-theme='dark'] .why-card,
+html[data-theme='dark'] .shop-filters,
+html[data-theme='dark'] .pagination-meta-bar,
+html[data-theme='dark'] .no-products,
+html[data-theme='dark'] .review-form-card,
+html[data-theme='dark'] .review-card,
+html[data-theme='dark'] .no-reviews-box,
+html[data-theme='dark'] .plantcare-chat-card,
+html[data-theme='dark'] .cart-item,
+html[data-theme='dark'] .cart-summary,
+html[data-theme='dark'] .checkout-form,
+html[data-theme='dark'] .order-summary,
+html[data-theme='dark'] .account-card,
+html[data-theme='dark'] .order-card,
+html[data-theme='dark'] .wishlist-card,
+html[data-theme='dark'] .auth-card,
+html[data-theme='dark'] .contact-form-card,
+html[data-theme='dark'] .contact-info-card,
+html[data-theme='dark'] .faq-item {
+  background: #16201b;
+  background-color: #16201b;
+  border-color: rgba(167, 243, 208, 0.14);
+  color: #edf2ee;
+}
+
+/* Headings & Text */
+html[data-theme='dark'] h1,
+html[data-theme='dark'] h2,
+html[data-theme='dark'] h3,
+html[data-theme='dark'] h4,
+html[data-theme='dark'] .section-title,
+html[data-theme='dark'] .category-title,
+html[data-theme='dark'] .product-name,
+html[data-theme='dark'] .product-title,
+html[data-theme='dark'] .reviewer-name,
+html[data-theme='dark'] .results-info strong {
+  color: #f1f5f2;
+}
+
+html[data-theme='dark'] .category-description,
+html[data-theme='dark'] .product-subtitle,
+html[data-theme='dark'] .popular-subtitle,
+html[data-theme='dark'] .product-description,
+html[data-theme='dark'] .results-info,
+html[data-theme='dark'] .reviews-subtitle,
+html[data-theme='dark'] .review-comment,
+html[data-theme='dark'] .care-label {
+  color: #b7c6bc;
+}
+
+html[data-theme='dark'] .shop-container .product-price,
+html[data-theme='dark'] .popular-picks .product-price,
+html[data-theme='dark'] .product-info-section .product-price {
+  color: #6ee7b7;
+}
+
+html[data-theme='dark'] .shop-container .product-category {
+  background: rgba(52, 211, 153, 0.12);
+  border-color: rgba(52, 211, 153, 0.25);
+  color: #6ee7b7;
+}
+
+html[data-theme='dark'] .care-chip,
+html[data-theme='dark'] .care-item {
+  background: #1d2a23;
+  border-color: rgba(167, 243, 208, 0.14);
+  color: #d1ded5;
+}
+
+html[data-theme='dark'] .care-chip svg,
+html[data-theme='dark'] .care-item svg {
+  color: #6ee7b7;
+}
+
+/* Inputs, Selects & Filter Buttons */
+html[data-theme='dark'] input,
+html[data-theme='dark'] select,
+html[data-theme='dark'] textarea {
+  background-color: #1d2a23;
+  color: #edf2ee;
+  border-color: rgba(167, 243, 208, 0.2);
+}
+
+html[data-theme='dark'] input::placeholder,
+html[data-theme='dark'] textarea::placeholder {
+  color: #8fa196;
+}
+
+html[data-theme='dark'] .category-buttons button,
+html[data-theme='dark'] .pagination-btn:not(.active) {
+  background: #1d2a23;
+  color: #dce7df;
+  border-color: rgba(167, 243, 208, 0.18);
+}
+
+html[data-theme='dark'] .category-buttons button:hover,
+html[data-theme='dark'] .pagination-btn:hover:not(:disabled):not(.active) {
+  background: #24362d;
+  border-color: #6ee7b7;
+  color: #6ee7b7;
+}
+
+html[data-theme='dark'] .filter-group label,
+html[data-theme='dark'] .page-size-selector label {
+  color: #6ee7b7;
+}
+
+html[data-theme='dark'] .product-image,
+html[data-theme='dark'] .product-image-wrap {
+  background: linear-gradient(135deg, #1b2821 0%, #141e19 100%);
+}
+
+/* High-Contrast Dark Mode Text & Component Overrides */
+html[data-theme='dark'] .hero-title,
+html[data-theme='dark'] .benefit-title,
+html[data-theme='dark'] .newsletter-title,
+html[data-theme='dark'] .cart-title,
+html[data-theme='dark'] .checkout-title,
+html[data-theme='dark'] .account-title,
+html[data-theme='dark'] .auth-title,
+html[data-theme='dark'] .faq-question,
+html[data-theme='dark'] .contact-title,
+html[data-theme='dark'] .about-title,
+html[data-theme='dark'] .plantcare-section-title {
+  color: #f3f7f4 !important;
+}
+
+html[data-theme='dark'] .hero-description,
+html[data-theme='dark'] .why-subtitle,
+html[data-theme='dark'] .benefit-description,
+html[data-theme='dark'] .newsletter-description,
+html[data-theme='dark'] .rating-text,
+html[data-theme='dark'] .breadcrumb,
+html[data-theme='dark'] .breadcrumb a,
+html[data-theme='dark'] .spec-item,
+html[data-theme='dark'] .shipping-item,
+html[data-theme='dark'] .care-value,
+html[data-theme='dark'] .faq-answer,
+html[data-theme='dark'] .order-date,
+html[data-theme='dark'] .summary-row,
+html[data-theme='dark'] .auth-subtitle,
+html[data-theme='dark'] .auth-footer {
+  color: #cbd5ce !important;
+}
+
+html[data-theme='dark'] .benefit-icon {
+  background-color: #1d2a23;
+  color: #6ee7b7;
+}
+
+html[data-theme='dark'] .newsletter {
+  background-color: #131d18;
+}
+
+html[data-theme='dark'] .account-sidebar,
+html[data-theme='dark'] .account-content,
+html[data-theme='dark'] .tip-card,
+html[data-theme='dark'] .chat-messages,
+html[data-theme='dark'] .chat-input-area,
+html[data-theme='dark'] .garden-card,
+html[data-theme='dark'] .value-card,
+html[data-theme='dark'] .mission-card,
+html[data-theme='dark'] .team-card,
+html[data-theme='dark'] .checkout-section {
+  background-color: #16201b;
+  border-color: rgba(167, 243, 208, 0.14);
+  color: #edf2ee;
+}
+
+html[data-theme='dark'] .chat-message.assistant .chat-bubble,
+html[data-theme='dark'] .chat-suggestion,
+html[data-theme='dark'] .account-tab,
+html[data-theme='dark'] .quantity-selector,
+html[data-theme='dark'] .wishlist-btn {
+  background-color: #1d2a23;
+  color: #edf2ee;
+  border-color: rgba(167, 243, 208, 0.18);
+}
+
+html[data-theme='dark'] .account-tab.active {
+  background-color: #134e35;
+  color: #ffffff;
+}
+
+html[data-theme='dark'] .shop-container p,
+html[data-theme='dark'] .product-detail-container p,
+html[data-theme='dark'] .cart-container p,
+html[data-theme='dark'] .checkout-container p,
+html[data-theme='dark'] .account-container p,
+html[data-theme='dark'] .about-page p,
+html[data-theme='dark'] .contact-page p,
+html[data-theme='dark'] .faqs-page p,
+html[data-theme='dark'] .plantcare-page p,
+html[data-theme='dark'] .auth-container p,
+html[data-theme='dark'] .account-container label,
+html[data-theme='dark'] .checkout-container label,
+html[data-theme='dark'] .contact-page label,
+html[data-theme='dark'] .auth-container label {
+  color: #cbd5ce;
+}
+
+html[data-theme='dark'] .shop-header p,
+html[data-theme='dark'] .plantcare-hero p,
+html[data-theme='dark'] .shop-header h1,
+html[data-theme='dark'] .plantcare-hero h1 {
+  color: #ffffff;
+}
+
+/* About Page Dark Mode */
+html[data-theme='dark'] .company-story,
+html[data-theme='dark'] .why-choose,
+html[data-theme='dark'] .what-we-provide,
+html[data-theme='dark'] .mission-values,
+html[data-theme='dark'] .about-stats,
+html[data-theme='dark'] .about-cta {
+  background: #0f1713 !important;
+  background-color: #0f1713 !important;
+  color: #edf2ee;
+}
+
+html[data-theme='dark'] .why-card,
+html[data-theme='dark'] .provide-card,
+html[data-theme='dark'] .mission-card,
+html[data-theme='dark'] .stat-item,
+html[data-theme='dark'] .story-image-placeholder {
+  background: #16201b !important;
+  background-color: #16201b !important;
+  border-color: rgba(167, 243, 208, 0.14) !important;
+  color: #edf2ee;
+}
+
+html[data-theme='dark'] .why-title,
+html[data-theme='dark'] .provide-title,
+html[data-theme='dark'] .mission-heading,
+html[data-theme='dark'] .cta-title,
+html[data-theme='dark'] .values-list strong {
+  color: #f3f7f4 !important;
+}
+
+html[data-theme='dark'] .story-paragraph,
+html[data-theme='dark'] .why-description,
+html[data-theme='dark'] .provide-subtitle,
+html[data-theme='dark'] .provide-description,
+html[data-theme='dark'] .mission-text,
+html[data-theme='dark'] .values-list li,
+html[data-theme='dark'] .stat-label,
+html[data-theme='dark'] .cta-subtitle {
+  color: #cbd5ce !important;
+}
+
+html[data-theme='dark'] .stat-number,
+html[data-theme='dark'] .why-icon,
+html[data-theme='dark'] .provide-icon {
+  color: #6ee7b7 !important;
+}
+
+html[data-theme='dark'] .about-hero-title,
+html[data-theme='dark'] .about-hero-subtitle {
+  color: #ffffff !important;
+}
+
+/* AI Plant Assistant Bottom & Suggestions Dark Mode */
+html[data-theme='dark'] .plantcare-tips-section {
+  background: #0f1713 !important;
+  background-color: #0f1713 !important;
+}
+
+html[data-theme='dark'] .tips-heading,
+html[data-theme='dark'] .tip-title {
+  color: #f3f7f4 !important;
+}
+
+html[data-theme='dark'] .tips-subheading,
+html[data-theme='dark'] .tip-text,
+html[data-theme='dark'] .chat-hint {
+  color: #cbd5ce !important;
+}
+
+html[data-theme='dark'] .suggestion-chip {
+  background: #1d2a23 !important;
+  color: #e5efe8 !important;
+  border-color: rgba(167, 243, 208, 0.2) !important;
+}
+
+html[data-theme='dark'] .suggestion-chip:hover {
+  background: #24362d !important;
+  color: #6ee7b7 !important;
+  border-color: #6ee7b7 !important;
+}
+
+/* Contact Page Dark Mode */
+html[data-theme='dark'] .contact-reasons,
+html[data-theme='dark'] .contact-main,
+html[data-theme='dark'] .map-section {
+  background: #0f1713 !important;
+  background-color: #0f1713 !important;
+  color: #edf2ee;
+}
+
+html[data-theme='dark'] .reason-card,
+html[data-theme='dark'] .contact-form-section,
+html[data-theme='dark'] .contact-info-section,
+html[data-theme='dark'] .info-card,
+html[data-theme='dark'] .social-section,
+html[data-theme='dark'] .faq-box,
+html[data-theme='dark'] .map-placeholder {
+  background: #16201b !important;
+  background-color: #16201b !important;
+  border-color: rgba(167, 243, 208, 0.14) !important;
+  color: #edf2ee;
+}
+
+html[data-theme='dark'] .reason-title,
+html[data-theme='dark'] .info-content h3,
+html[data-theme='dark'] .faq-box h3,
+html[data-theme='dark'] .social-section h3 {
+  color: #f3f7f4 !important;
+}
+
+html[data-theme='dark'] .reason-description,
+html[data-theme='dark'] .section-subtitle,
+html[data-theme='dark'] .info-content p,
+html[data-theme='dark'] .info-secondary,
+html[data-theme='dark'] .faq-box p {
+  color: #cbd5ce !important;
+}
+
+html[data-theme='dark'] .reason-icon,
+html[data-theme='dark'] .info-icon,
+html[data-theme='dark'] .faq-link {
+  color: #6ee7b7 !important;
+}
+
+html[data-theme='dark'] .info-icon,
+html[data-theme='dark'] .social-link {
+  background-color: #1d2a23 !important;
+  border-color: rgba(167, 243, 208, 0.18) !important;
+  color: #6ee7b7 !important;
+}
+
+html[data-theme='dark'] .contact-hero-title,
+html[data-theme='dark'] .contact-hero-subtitle {
+  color: #ffffff !important;
+}

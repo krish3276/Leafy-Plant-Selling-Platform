@@ -26,7 +26,7 @@ function Footer() {
               <li><Link to="/shop/indoor">Indoor Plants</Link></li>
               <li><Link to="/shop/outdoor">Outdoor Plants</Link></li>
               <li><Link to="/shop/succulents">Succulents</Link></li>
-              <li><Link to="/plant-care">Plant Care</Link></li>
+              <li><Link to="/plant-care">AI Plant Assistant</Link></li>
             </ul>
           </div>
 
