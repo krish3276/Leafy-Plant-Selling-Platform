@@ -233,20 +233,20 @@
 
 .view-all-btn {
   display: inline-block;
-  padding: 1rem 2.5rem;
-  background: #6ba545;
-  color: white;
+  padding: 0.95rem 2.5rem;
+  background: #134e35;
+  color: #ffffff;
   text-decoration: none;
-  border-radius: 10px;
-  font-size: 1.1rem;
+  border-radius: 999px;
+  font-size: 1.05rem;
   font-weight: 600;
-  transition: all 0.3s;
+  transition: background-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .view-all-btn:hover {
-  background: #5a8f39;
+  background: #0d3b27;
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(107, 165, 69, 0.3);
+  box-shadow: 0 8px 20px rgba(19, 78, 53, 0.28);
 }
 
 @media (max-width: 768px) {
