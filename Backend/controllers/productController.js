@@ -154,7 +154,23 @@ export const deleteProduct = async (req, res) => {
 // Add review to product
 export const addReview = async (req, res) => {
   try {
-    const { rating, comment } = req.body;
+    const numericRating = Number(req.body?.rating);
+    const trimmedComment = typeof req.body?.comment === 'string' ? req.body.comment.trim() : '';
+
+    if (!Number.isFinite(numericRating) || numericRating < 1 || numericRating > 5) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a rating between 1 and 5',
+      });
+    }
+
+    if (!trimmedComment) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please write a review comment',
+      });
+    }
+
     const product = await Product.findById(req.params.id);
 
     if (!product) {
@@ -179,22 +195,25 @@ export const addReview = async (req, res) => {
     const review = {
       user: req.user.id,
       name: `${req.user.firstName} ${req.user.lastName}`,
-      rating: Number(rating),
-      comment,
+      rating: numericRating,
+      comment: trimmedComment,
     };
 
     product.reviews.push(review);
 
-    // Update average rating
-    product.rating =
+    // Update average rating (rounded to 1 decimal place)
+    const avg =
       product.reviews.reduce((acc, item) => item.rating + acc, 0) /
       product.reviews.length;
+    product.rating = Math.round(avg * 10) / 10;
 
     await product.save();
 
     res.status(201).json({
       success: true,
       message: 'Review added successfully',
+      reviews: product.reviews,
+      rating: product.rating,
     });
   } catch (error) {
     console.error('Add Review Error:', error);

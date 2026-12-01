@@ -36,6 +36,11 @@ function ProductDetail() {
   const [addingToWishlist, setAddingToWishlist] = useState(false);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [notification, setNotification] = useState(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewError, setReviewError] = useState('');
 
   useEffect(() => {
     fetchProduct();
@@ -248,14 +253,15 @@ function ProductDetail() {
                 <Star
                   key={star}
                   size={18}
-                  fill={star <= (product.rating || 4) ? '#ffc107' : 'none'}
-                  stroke={star <= (product.rating || 4) ? '#ffc107' : '#ddd'}
+                  fill={star <= Math.round(Number(product.rating || 0)) ? '#ffc107' : 'none'}
+                  stroke={star <= Math.round(Number(product.rating || 0)) ? '#ffc107' : '#ddd'}
                 />
               ))}
             </div>
-            <span className="rating-text">
-              {product.rating || 4.0} ({product.reviews?.length || 0} reviews)
-            </span>
+            <a href="#reviews" className="rating-text">
+              {Number(product.rating || 0).toFixed(1)} ({product.reviews?.length || 0}{' '}
+              {product.reviews?.length === 1 ? 'review' : 'reviews'})
+            </a>
           </div>
 
           <p className="product-price">{priceFormatter.format(Number(product.price || 0))}</p>
@@ -425,6 +431,187 @@ function ProductDetail() {
           </div>
         </div>
       </div>
+
+      {/* Customer Reviews Section */}
+      <section id="reviews" className="product-reviews-section">
+        <div className="reviews-header">
+          <div>
+            <h2>Customer Reviews</h2>
+            <p className="reviews-subtitle">
+              {product.reviews?.length > 0
+                ? `${Number(product.rating || 0).toFixed(1)} out of 5 based on ${product.reviews.length} ${
+                    product.reviews.length === 1 ? 'review' : 'reviews'
+                  }`
+                : 'No reviews yet — be the first to share your experience!'}
+            </p>
+          </div>
+          {product.reviews?.length > 0 && (
+            <div className="reviews-summary-badge">
+              <Star size={20} fill="#ffc107" stroke="#ffc107" />
+              <span>{Number(product.rating || 0).toFixed(1)}</span>
+            </div>
+          )}
+        </div>
+
+        <div className="reviews-layout">
+          {/* Write a Review Form */}
+          <div className="review-form-card">
+            <h3>Write a Review</h3>
+            {!localStorage.getItem('authToken') ? (
+              <div className="review-login-prompt">
+                <p>Please log in to share a review for this product.</p>
+                <Link to="/login" className="review-login-btn">
+                  Log In to Review
+                </Link>
+              </div>
+            ) : (() => {
+              let currentUserId = null;
+              try {
+                const stored = JSON.parse(localStorage.getItem('user') || 'null');
+                currentUserId = stored?.id || stored?._id || null;
+              } catch {
+                currentUserId = null;
+              }
+              const alreadyReviewed =
+                currentUserId &&
+                Array.isArray(product.reviews) &&
+                product.reviews.some((r) => String(r.user) === String(currentUserId));
+
+              if (alreadyReviewed) {
+                return (
+                  <p className="already-reviewed-note">
+                    You have already submitted a review for this product. Thank you for your feedback!
+                  </p>
+                );
+              }
+
+              const handleReviewSubmit = async (e) => {
+                e.preventDefault();
+                setReviewError('');
+                if (!reviewComment.trim()) {
+                  setReviewError('Please write a short comment before submitting.');
+                  return;
+                }
+                try {
+                  setSubmittingReview(true);
+                  const res = await productAPI.addReview(product._id, {
+                    rating: reviewRating,
+                    comment: reviewComment.trim(),
+                  });
+                  if (res.success) {
+                    setProduct((prev) => ({
+                      ...prev,
+                      reviews: res.reviews || prev.reviews,
+                      rating: res.rating ?? prev.rating,
+                    }));
+                    setReviewComment('');
+                    setReviewRating(5);
+                    showNotification('Thank you! Your review has been posted.', 'success');
+                  }
+                } catch (err) {
+                  setReviewError(err.message || 'Failed to submit review');
+                } finally {
+                  setSubmittingReview(false);
+                }
+              };
+
+              return (
+                <form className="review-form" onSubmit={handleReviewSubmit}>
+                  <div className="review-rating-input">
+                    <label>Your Rating</label>
+                    <div className="star-picker">
+                      {[1, 2, 3, 4, 5].map((star) => {
+                        const active = star <= (hoverRating || reviewRating);
+                        return (
+                          <button
+                            key={star}
+                            type="button"
+                            className="star-picker-btn"
+                            onMouseEnter={() => setHoverRating(star)}
+                            onMouseLeave={() => setHoverRating(0)}
+                            onClick={() => setReviewRating(star)}
+                            aria-label={`Rate ${star} out of 5`}
+                          >
+                            <Star
+                              size={24}
+                              fill={active ? '#ffc107' : 'none'}
+                              stroke={active ? '#ffc107' : '#cbd5e1'}
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="review-comment-input">
+                    <label htmlFor="review-comment">Your Review</label>
+                    <textarea
+                      id="review-comment"
+                      rows={4}
+                      placeholder="How did your plant arrive? How is it growing?"
+                      value={reviewComment}
+                      onChange={(e) => setReviewComment(e.target.value)}
+                      maxLength={500}
+                      required
+                    />
+                  </div>
+
+                  {reviewError && <p className="review-error-msg">{reviewError}</p>}
+
+                  <button
+                    type="submit"
+                    className="submit-review-btn"
+                    disabled={submittingReview}
+                  >
+                    {submittingReview ? 'Submitting...' : 'Submit Review'}
+                  </button>
+                </form>
+              );
+            })()}
+          </div>
+
+          {/* Reviews List */}
+          <div className="reviews-list">
+            {Array.isArray(product.reviews) && product.reviews.length > 0 ? (
+              [...product.reviews]
+                .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+                .map((review, index) => (
+                  <article key={review._id || index} className="review-card">
+                    <div className="review-card-top">
+                      <div>
+                        <strong className="reviewer-name">{review.name || 'Customer'}</strong>
+                        <span className="review-date">
+                          {review.createdAt
+                            ? new Date(review.createdAt).toLocaleDateString('en-IN', {
+                                year: 'numeric',
+                                month: 'short',
+                                day: 'numeric',
+                              })
+                            : ''}
+                        </span>
+                      </div>
+                      <div className="review-stars">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            size={15}
+                            fill={star <= review.rating ? '#ffc107' : 'none'}
+                            stroke={star <= review.rating ? '#ffc107' : '#d1d5db'}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <p className="review-comment">{review.comment}</p>
+                  </article>
+                ))
+            ) : (
+              <div className="no-reviews-box">
+                <p>No customer reviews yet for {product.name}.</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

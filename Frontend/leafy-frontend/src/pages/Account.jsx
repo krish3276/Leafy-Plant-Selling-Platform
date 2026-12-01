@@ -639,6 +639,21 @@ function Account() {
                               <button className="btn-track" onClick={() => openTrackingModal(order)}>
                                 {getTrackingLabel(order.orderStatus)}
                               </button>
+                              {order.orderStatus === 'delivered' &&
+                                (order.items?.[0]?.product?._id || order.items?.[0]?.product) && (
+                                  <button
+                                    className="btn-review"
+                                    onClick={() =>
+                                      navigate(
+                                        `/product/${
+                                          order.items[0].product?._id || order.items[0].product
+                                        }#reviews`
+                                      )
+                                    }
+                                  >
+                                    Write a Review
+                                  </button>
+                                )}
                               {!['delivered', 'cancelled'].includes(order.orderStatus) && (
                                 <button className="btn-cancel" onClick={() => openCancelModal(order)}>
                                   Cancel Order

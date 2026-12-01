@@ -362,6 +362,25 @@
   box-shadow: 0 4px 12px rgba(45, 80, 22, 0.3);
 }
 
+.btn-review {
+  padding: 0.75rem 1.5rem;
+  background: #ffffff;
+  color: #134e35;
+  border: 1.5px solid #134e35;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  white-space: nowrap;
+}
+
+.btn-review:hover {
+  background: #edf6f0;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(19, 78, 53, 0.14);
+}
+
 .order-buttons {
   display: flex;
   gap: 0.75rem;

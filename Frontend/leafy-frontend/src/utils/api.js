@@ -66,6 +66,22 @@ export const productAPI = {
 
     return await response.json();
   },
+
+  // Add a customer review to a product
+  addReview: async (id, reviewData) => {
+    const response = await fetch(`${API_BASE_URL}/products/${id}/reviews`, {
+      method: 'POST',
+      headers: createHeaders(true),
+      body: JSON.stringify(reviewData),
+    });
+
+    const data = await response.json();
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || 'Failed to submit review');
+    }
+
+    return data;
+  },
 };
 
 // ==================== ADMIN APIs ====================
