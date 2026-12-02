@@ -19,6 +19,10 @@ function Navbar() {
     localStorage.setItem('leafy-theme', theme);
   }, [theme]);
 
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname, location.search]);
+
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
@@ -174,7 +178,7 @@ function Navbar() {
               Home
             </NavLink>
             <div className="mobile-nav-dropdown">
-              <NavLink to="/shop" className={({ isActive }) => `mobile-nav-link ${isActive || location.pathname.startsWith('/shop') ? 'active' : ''}`}>Shop</NavLink>
+              <NavLink to="/shop" className={({ isActive }) => `mobile-nav-link ${isActive || location.pathname.startsWith('/shop') ? 'active' : ''}`} onClick={() => setIsMobileMenuOpen(false)}>Shop</NavLink>
               <div className="mobile-dropdown-content">
                 <Link to="/shop/indoor" onClick={() => setIsMobileMenuOpen(false)}>
                   Indoor Plants

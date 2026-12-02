@@ -317,14 +317,18 @@
 /* Hamburger Menu Button */
 .hamburger-menu {
   display: none;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  padding: 0;
   background: rgba(45, 95, 63, 0.06);
   border: 1px solid rgba(45, 95, 63, 0.08);
   cursor: pointer;
   color: #2b3a2f;
-  padding: 0.55rem;
-  margin-left: 0.25rem;
   transition: color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
-  border-radius: 999px;
+  border-radius: 50%;
 }
 
 .hamburger-menu:hover {
@@ -502,7 +506,7 @@
   }
 
   .hamburger-menu {
-    display: block;
+    display: flex;
   }
 
   .mobile-menu {
@@ -600,8 +604,9 @@
   }
 
   .hamburger-menu {
-    margin-left: 0.25rem;
-    padding: 0.3rem;
+    width: 40px;
+    height: 40px;
+    padding: 0;
   }
 
   .hamburger-menu svg {
